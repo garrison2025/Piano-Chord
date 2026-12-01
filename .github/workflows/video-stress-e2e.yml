@@ -14,7 +14,7 @@ on:
       - scripts/browser-video-e2e.mjs
 jobs:
   video-stress:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 28
     env:
       PIANO_STRESS_SECONDS: ${{ inputs.duration || '90' }}
