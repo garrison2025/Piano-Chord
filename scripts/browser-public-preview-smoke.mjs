@@ -200,7 +200,10 @@ try{
     const response=await page.goto(origin+'/?geo-release='+Date.now(),
       {waitUntil:'domcontentloaded'});
     assert.equal(response?.status(),200,'GEO production homepage HTTP');
-    geoReady=await page.locator('#chord-reference-table table.theory-reference-table').count()===1;
+    const pageTitle=await page.title();
+    const homeSchemas=(await page.locator('script[type="application/ld+json"]').allTextContents()).map(s=>JSON.parse(s));
+    geoReady=await page.locator('#chord-reference-table table.theory-reference-table').count()===1 &&
+      homeSchemas.some(s=>s['@type']==='WebPage'&&s.name===pageTitle);
     if(geoReady)break;
     if(attempt<12){
       console.log('Waiting for GEO reference table and schema to deploy');
@@ -229,9 +232,51 @@ try{
   assert.ok(await page.locator('a[href="/privacy/"]').count()>0);
   assert.ok(await page.locator('a[href="https://open-musictheory.github.io/docs/fundamentals/triads/"]').count()>0);
 
-  const llms=await page.request.get(origin+'/llms.txt');
-  assert.equal(llms.status(),200,'Public llms.txt HTTP');
-  assert.match(await llms.text(),/^# Piano Chord Explorer/m);
+  assert.equal(homePage?.name,await page.title(),'Live WebPage schema must match title');
+  let llmsText='';
+  for(let attempt=0;attempt<13;attempt++){
+    const llms=await page.request.get(origin+'/llms.txt?catalog-release='+Date.now());
+    assert.equal(llms.status(),200,'Public llms.txt HTTP');
+    llmsText=await llms.text();
+    await llms.dispose();
+    if(locs.every(url=>llmsText.includes(']('+url+')')))break;
+    if(attempt<12)await page.waitForTimeout(10000);
+  }
+  assert.match(llmsText,/^# Piano Chord Explorer/m);
+  assert.ok(locs.every(url=>llmsText.includes(']('+url+')')),
+    'Published llms.txt must cover every sitemap page');
+  // Check the actual CDN response of every index candidate without executing JS.
+  // A browser user-agent check is not proof of a verified search bot's IP access.
+  const restrictive=/\b(?:noindex|nosnippet|none)\b|\bmax-snippet\s*:\s*0(?:\D|$)/i;
+  for(let i=0;i<locs.length;i+=4){
+    await Promise.all(locs.slice(i,i+4).map(async url=>{
+      const res=await page.request.get(url,{maxRedirects:0,timeout:20000});
+      try{
+        assert.equal(res.status(),200,'Canonical URL must return 200: '+url);
+        const headers=res.headers();
+        assert.match(headers['content-type']||'',/text\/html/i,url+' HTML');
+        assert.ok(!headers['cf-mitigated'],url+' must not return a CDN challenge');
+        assert.ok(!restrictive.test(headers['x-robots-tag']||''),url+' restrictive HTTP robots header');
+        const html=await res.text();
+        assert.ok(html.includes('rel="canonical" href="'+url+'"'),url+' canonical');
+        assert.equal((html.match(/<h1\b/gi)||[]).length,1,url+' server-rendered H1');
+        const metas=[...html.matchAll(/<meta\b[^>]*name="(?:robots|googlebot|bingbot)"[^>]*>/gi)];
+        for(const match of metas)assert.ok(!restrictive.test(match[0]),url+' restrictive robots meta');
+      }finally{await res.dispose();}
+    }));
+  }
+  console.log('PASS all 44 public indexable raw HTML responses, canonicals and crawler preview directives');
+  for(const agent of ['Googlebot','bingbot','OAI-SearchBot','ChatGPT-User','Claude-SearchBot','PerplexityBot']){
+    try{
+      const res=await page.request.get(origin+'/chords/b-minor/',{headers:{'User-Agent':agent},timeout:15000,maxRedirects:0});
+      const h=res.headers(),html=await res.text();
+      const ok=res.status()===200&&!h['cf-mitigated']&&!restrictive.test(h['x-robots-tag']||'')&&html.includes('data-chord-answer');
+      console.log('UA SIMULATION '+agent+' HTTP '+res.status()+' answer='+ok+
+        ' (not a verified bot network test)');
+      await res.dispose();
+      if(!ok)console.warn('Investigate possible CDN or robots restrictions for '+agent+'; do not whitelist spoofed UA strings');
+    }catch(error){console.warn('UA SIMULATION '+agent+' could not be verified: '+error.message);}
+  }
   const terms=await page.request.get(origin+'/terms/');
   assert.equal(terms.status(),200,'Public terms HTTP');
   assert.match(await terms.text(),/name="robots" content="noindex,follow"/);
