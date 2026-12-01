@@ -113,6 +113,8 @@ for(const p of paths){
     const webpage=schemaType('WebPage');
     if(!website||!publisher||!webpage)
       issues.push('Homepage missing WebSite, Organization or WebPage entity schema');
+    if(webpage?.name!==title||webpage?.description!==description)
+      issues.push('Homepage WebPage schema must match the real HTML title and description');
     if(publisher?.email!==SITE_EMAIL||!publisher.sameAs?.includes(SITE_SOURCE))
       issues.push('Publisher contact and sameAs must match verified project sources');
     if(website?.publisher?.['@id']!==publisher?.['@id'])
