@@ -277,6 +277,19 @@ else{
    issues.push('llms.txt must describe the actual brand, contact and live navigation');
   if(guide.includes('piano-chord.pages.dev'))
    issues.push('llms.txt must not advertise the retired preview URL');
+  const guideUrls=new Set([...guide.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(m=>m[1]));
+  for(const p of paths){
+    if(!guideUrls.has(origin+p))issues.push('llms.txt omits sitemap page '+p);
+  }
+  for(const entry of releaseChords){
+    const notes=createChord(entry).notes.map(prettyNote).join(' – ');
+    const line=guide.split('\n').find(s=>s.includes(']('+origin+'/chords/'+entry.slug+'/)'));
+    if(!line?.includes(notes))issues.push('llms.txt incorrect or missing chord reference for '+entry.slug);
+  }
+  for(const url of guideUrls){
+    const target=new URL(url);
+    if(target.origin===origin&&!fs.existsSync(fileFor(target.pathname)))issues.push('llms.txt broken local link '+url);
+  }
 }
 const notFound=fs.readFileSync(path.join(dist,'404.html'),'utf8');
 if(!notFound.includes('name="robots" content="noindex,follow"'))issues.push('404 must be noindex');
