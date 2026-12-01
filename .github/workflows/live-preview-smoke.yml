@@ -7,13 +7,18 @@ on:
     paths:
       - '.github/workflows/live-preview-smoke.yml'
       - 'scripts/browser-public-preview-smoke.mjs'
+      - 'src/**'
+      - 'public/**'
+      - 'astro.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
 
 permissions:
   contents: read
 
 jobs:
   public-preview:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4

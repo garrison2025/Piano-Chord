@@ -42,7 +42,7 @@ const shareImage=new URL('/share-card.png',Astro.site || Astro.url).toString();
     <title>{title}</title>
     {isHome && <script type="application/ld+json" set:html={JSON.stringify(publisherSchema())} />}
     {isHome && <script type="application/ld+json" set:html={JSON.stringify(webSiteSchema())} />}
-    {isHome && <script type="application/ld+json" set:html={JSON.stringify(homePageSchema(description))} />}
+    {isHome && <script type="application/ld+json" set:html={JSON.stringify(homePageSchema(description,title))} />}
     {isTool && <script type="application/ld+json" set:html={JSON.stringify(toolSchema(canonicalPath,title,description))} />}
     {isGuide && <script type="application/ld+json" set:html={JSON.stringify(articleSchema({
       path:canonicalPath,headline:title,description,image:guideImage

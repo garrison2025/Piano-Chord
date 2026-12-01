@@ -21,10 +21,10 @@ export function webSiteSchema(){
   publisher:publisherRef(),sameAs:[SITE_SOURCE]
  };
 }
-export function homePageSchema(description){
+export function homePageSchema(description,name='Learn Piano Chords: Notes, Diagrams & Inversions'){
  return {
   '@context':'https://schema.org','@type':'WebPage','@id':absolute('/#webpage'),
-  name:'Learn Piano Chords Visually | Piano Chord Explorer',url:absolute('/'),
+  name,url:absolute('/'),
   description,inLanguage:'en',isPartOf:{'@id':websiteId},
   publisher:publisherRef(),
   author:{'@type':'Organization','@id':publisherId,name:SITE_NAME,url:absolute('/about/')},
