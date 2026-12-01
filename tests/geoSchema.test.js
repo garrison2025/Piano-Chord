@@ -22,7 +22,8 @@ test('publisher has only verifiable website identity and a real source repositor
 });
 
 test('homepage WebPage declares only visible subjects and a genuine update date',()=>{
- const homepage=homePageSchema('Free chords and piano practice');
+ const homepage=homePageSchema('Free chords and piano practice','Actual page title');
+ assert.equal(homepage.name,'Actual page title');
  assert.equal(homepage['@type'],'WebPage');
  assert.equal(homepage.dateModified,CONTENT_UPDATE_DATE);
  assert.equal(homepage.about.length,3);
